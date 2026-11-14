@@ -129,9 +129,10 @@ fn run(port: u16) -> Result<(), String> {
         for i in 0..CLIENTS {
             let wait = Arc::clone(&barrier);
             handles.push(thread::spawn(move || {
-                // Connect first, release all requests simultaneously.
-                let mut stream = connect(port)?;
+                // Release all threads before connecting: a failed connect
+                // must never strand the other workers at a barrier.
                 wait.wait();
+                let mut stream = connect(port)?;
                 let name = format!("wave-{wave}-client-{i}-\u{2713}");
                 let payload = name.as_bytes();
                 let req = if i % 2 == 0 {
