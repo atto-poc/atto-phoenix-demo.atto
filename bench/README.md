@@ -24,10 +24,18 @@ After authorization and **both** executed servers are available, `bench/compare.
 ATTO_SOURCE_SHA=<reviewed-Atto-commit> PHOENIX_SOURCE_SHA="$(git rev-parse HEAD)" bash bench/compare.sh
 ```
 
-GitHub Actions exercises six negative preflight cases without starting either server.
+GitHub Actions exercises seven negative preflight cases without starting either server.
 
 ## Current blocking items
 
-Old private Atto guest is not transferred (P0 incident #22). Phoenix router compilation and eight real HTTP cases were observed in source-only CI; its updated dependency lock now requires another latest-head run. Native Atto source is not transferred, so no performance comparison can yet be made. Therefore this repo contains **zero performance evidence**.
+Old private Atto guest is not transferred under open security incidents #22 and #77. Verified destination-local CI run #43646502954 passed real Phoenix HTTP and 96 concurrent requests and 12 source-free model-only actor tests. No Atto native runtime execution, resource parity or paired performance measurement exists.
 
 The `bench/validate_oha.sh` gate requires exactly one well-formed JSON report, 100% HTTP 200s, no transport errors, positive throughput and consistent p50/p95/p99 values. Every warmup and measured sample is checked; an `oha` zero exit code or nonempty file is insufficient. These checks do **not** establish actual binary identity or independent benchmark review.
+
+## Concurrent HTTP and modeled actor contracts
+
+Real-network source-free regression: compile bench/http_concurrency.rs with rustc --edition=2021 -D warnings -O, then run on port 8083 against real Phoenix; use 8082 only after independently approved real Atto runtime execution. Runs 96 concurrent-wave requests, eight aborted sockets, twelve health probes and five parser selftests. These are stability checks, not throughput.
+
+Reference state-machine: compile bench/actor_admission_model.rs using rustc --test and run its 12 tests. Models 16 actor identities, a 64-request admission ceiling, generation-safe tickets, timeouts, supervisor CONTROL priority and restart epochs. The results prove the Rust model only, never actual Atto actor scheduling or heap/stack behavior.
+
+See docs/ACTOR_CONTRACT.md, docs/CONCURRENCY.md and docs/RESULTS.md for explicit evidence limitations.

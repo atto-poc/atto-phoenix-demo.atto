@@ -1,17 +1,21 @@
-# Executed comparison evidence
+# Executed comparison evidence — 2026-11-14
 
-**No comparative throughput/latency measurements yet (2026-11-14).** Both implementations must pass equivalent real-network contracts *before* a paired load test. The Atto guest remains blocked from import by [source security incident #22](https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/issues/22).
+**NO COMPARATIVE THROUGHPUT OR LATENCY MEASUREMENTS.** No Atto native runtime was executed. Source transfer remains blocked under security incidents #22 and #77.
 
-## Actual executed evidence
+## Latest executed receipt
 
-- Phoenix 1.8.16 + Bandit 1.14.1 under Elixir 1.19.7 / OTP 28: [GitHub Actions run #43643678138](https://github.com/atto-poc/atto-phoenix-demo.atto/actions/runs/43643678138), commit `134e860d9312265c5c4349a1f9456dbc89c0e793`: **8 ExUnit router cases + 8 live HTTP smoke cases + 20 Rust raw-wire cases PASS** (36 checks, 0 failures). Native Atto execution was **not** invoked.
-- Full 16,384-byte body accepted; 16,385-byte body produced 413; invalid UTF-8 produced 400; conflicting Content-Length and TE+CL both produced 400. The Rust oracle preserves bytes received before a TCP reset, so a reset **without** an actual error response does not masquerade as 413.
-- Paired benchmark tool `bench/compare.sh` is a **prepared protocol** only; no production, memory, CPU or throughput claims follow from source or structural CI. Latest-head CI must be rechecked after further edits.
+- [Successful destination-local CI run #43646502954](https://github.com/atto-poc/atto-phoenix-demo.atto/actions/runs/43646502954), commit d763c0742db15e9653d1d7b72f37ec005f950f95. No private legacy source or compiler copied.
+- Real Phoenix/Bandit: 8/8 Elixir router tests, 8/8 HTTP smoke cases, 20/20 wire-contract cases, 96/96 concurrent-wave HTTP requests (3 rounds of 32), 8 interrupted clients with 12 passing recovery/liveness checks.
+- Model only: 12/12 standalone Rust actor admission and supervisor lifecycle model tests. This is NOT native Atto execution, actor heap isolation, deadline enforcement, or AOT.
+- Parser and fail-closed gates: 7/7 HTTP wire parser selftests, 5/5 concurrency parser selftests, 15/15 negative oha JSON scenarios with one accepted valid fixture, 7/7 benchmark preflight negative scenarios.
+- Real Phoenix checks include exact 16 KiB acceptance, 16 KiB + 1 rejection, invalid UTF-8 rejection and explicit 400 for ambiguous TE/CL and conflicting Content-Length.
 
-| Implementation | Source and toolchain evidence | Compiled | Actual HTTP tests | Paired load test | RPS | p50 | p95 | p99 | Peak RSS |
-|---|---|---|---|---|---|---|---|---|---|
-| Atto Java/GraalVM | source migration denied pending independent approval | NOT EXECUTED | NOT EXECUTED | NOT EXECUTED | — | — | — | — | — |
-| Elixir Phoenix 1.8.16 + Bandit 1.14.1 | Mix lock committed; run #43643678138 | PASS (BEAM) | PASS (8+20 live cases) | NOT EXECUTED | — | — | — | — | — |
-| Atto LLVM full AOT | no approved source/build evidence | NOT EXECUTED | NOT EXECUTED | NOT EXECUTED | — | — | — | — | — |
+| Target | Compiled and actually executed | Real HTTP semantics | Admission and supervisor behavior | Paired throughput / p50 / p95 / p99 / RSS |
+|---|---|---|---|---|
+| Atto Java/GraalVM | NOT EXECUTED | NOT EXECUTED | Rust MODEL ONLY | NOT MEASURED |
+| Phoenix 1.8.16 + Bandit 1.14.1 | YES, BEAM executable | 8 HTTP smokes + 20 wire + 96 concurrent | Does not claim Atto actor/resource parity | NOT MEASURED |
+| Atto LLVM full AOT | NOT EXECUTED | NOT EXECUTED | NOT EXECUTED | NOT MEASURED |
 
-Never fill performance cells with estimates, server mocks, or tests of only one implementation. Any future ranking must link immutable sources and binaries, raw JSON, server CPU/RSS metrics, sampling protocol, host resource isolation and independent review. Report cold start separately from steady state.
+The 96 requests verify limited concurrent HTTP correctness, not server throughput or enforced 64-admission limit. The model's mutex and supervisor queue do not constitute proof of an Atto runtime. Require exact Atto compiler/app commit and tree receipts, real guest execution, ownership and panic tests, and paired resources before recording any performance claims.
+
+Source security incident references: https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/issues/22 and https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/issues/77.

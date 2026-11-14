@@ -27,3 +27,10 @@ Version-1 media-type acceptance intentionally allows exactly `text/plain` and `t
 4. BENCHMARKED — both exact binaries, warmed/ramped workloads, raw JSON, hardware/kernel, resource readings and confidence intervals.
 
 Gate to benchmark: all endpoint oracles pass on BOTH implementations, 404/405/415/413 and hostile framing cases pass, no stale listener, actor allocation/reclamation and backpressure verified. Record native Atto Java/GraalVM first; LLVM, .NET, Wasm and Forge require their own runs.
+
+## Source-free model and real-network concurrency gates
+
+- Standalone Rust actor admission reference model: 12 deterministic/mutex-protected tests. These verify intended state-machine invariants ONLY, not a native Atto runtime, actor-owned arena or stack, or serialized/parallel native receiver semantics.
+- Source-free real network test: 3 waves of 32 simultaneous HTTP requests (96 successful), eight partial-message client disconnects, and 12 successful health recovery probes. Future approved Atto code must pass the same HTTP tool on port 8082; current evidence covers only actual Phoenix on 8083.
+- Neither suite demonstrates actor backpressure at the 65th request, real deadline enforcement, supervisor panic CONTROL delivery or resource parity. Native execution and backend-specific tooling remain independent release gates.
+- Verified source-exact CI evidence and remaining work recorded in docs/RESULTS.md (run #43646502954).
