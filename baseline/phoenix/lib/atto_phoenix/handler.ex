@@ -2,7 +2,6 @@ defmodule AttoPhoenix.Handler do
   import Plug.Conn
 
   @limit 16_384
-  @mime "text/plain; charset=utf-8"
 
   def init(action), do: action
 
@@ -30,7 +29,7 @@ defmodule AttoPhoenix.Handler do
 
   defp reply(conn, status, body) do
     conn
-    |> put_resp_content_type(@mime, "utf-8")
+    |> put_resp_content_type("text/plain", "utf-8")
     |> send_resp(status, body)
   end
 end

@@ -1,0 +1,4 @@
+/bench/results/
+/baseline/phoenix/_build/
+/baseline/phoenix/deps/
+/baseline/phoenix/.elixir_ls/

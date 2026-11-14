@@ -38,7 +38,7 @@ oha --version > "$out/oha-version.txt"
 for concurrency in 1 32 128; do
   # One response per new connection for the initial comparable baseline.
   oha --no-tui --output-format json --disable-keepalive \
-    --duration 60s --concurrency "$concurrency" \
+    -z 60s -c "$concurrency" \
     -H 'Connection: close' "$base/hello" > "$out/hello-c$concurrency.json"
 done
 printf '%s\n' "BENCHMARK_RUN_COMPLETED label=$LABEL base=$base (nonempty JSON does not attest remote CI)"
