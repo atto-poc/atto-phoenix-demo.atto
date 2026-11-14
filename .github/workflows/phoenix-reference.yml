@@ -27,6 +27,7 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           bash -n bench/run.sh
+          bash -n bench/smoke_phoenix.sh
           if git ls-files | grep -Ei '\.(py|pyi|ipynb|ores)$'; then
             echo "Disallowed legacy/Python tool files" >&2
             exit 1
@@ -41,10 +42,8 @@ jobs:
           set -euo pipefail
           mix local.hex --force
           mix deps.get
-          echo MIX_LOCK_BASE64_BEGIN
-          base64 -w0 mix.lock
-          echo
-          echo MIX_LOCK_BASE64_END
+          git ls-files --error-unmatch mix.lock >/dev/null
+          git diff --exit-code -- mix.lock
           MIX_ENV=test mix test --trace
           echo "PHOENIX_ELIXIR_ROUTER_TESTS_COMPLETE; no Atto guest executed"
       - name: Exercise real Phoenix loopback HTTP listener

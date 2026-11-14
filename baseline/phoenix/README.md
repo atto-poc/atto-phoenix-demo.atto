@@ -2,7 +2,7 @@
 
 This is deliberately an **Elixir Phoenix** router/endpoint, not a Plug-only substitute and not an Atto adapter. The implementation is intentionally simple: it matches the tiny Atto HTTP v1 semantics without introducing database, templates, sessions or LiveView overhead that Atto does not yet implement.
 
-Requirements: Elixir/Mix with compatible Erlang/OTP; dependencies include Phoenix 1.8.16 and Bandit. This source has NOT been compiled/tested. Run in an isolated environment:
+Requirements: Elixir/Mix with compatible Erlang/OTP; dependencies include Phoenix 1.8.16 and Bandit. CI [run #43642935329](https://github.com/atto-poc/atto-phoenix-demo.atto/actions/runs/43642935329) compiled this reference and passed eight router tests plus eight real-loopback HTTP cases. A fresh latest-head run after committing the lockfile is still required. Run in an isolated environment:
 
     cd baseline/phoenix
     mix deps.get

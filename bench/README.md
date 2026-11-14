@@ -2,7 +2,7 @@
 
 Use [oha](https://github.com/hatoo/oha), a Rust HTTP load generator, for **the same HTTP workload** against each independently started server. The helper `run.sh` checks exact GET/POST bodies before running; it does not start either server.
 
-1. Prepare Elixir Phoenix baseline under `baseline/phoenix`. Resolve and **commit an actual `mix.lock`** before treating it as reproducible. Start with `mix run --no-halt`; verify `127.0.0.1:8083` is listening.
+1. Prepare Elixir Phoenix baseline under `baseline/phoenix`. Use the committed `mix.lock` and check that the resolved dependencies do not drift. Start with `mix run --no-halt`; verify `127.0.0.1:8083` is listening.
 2. After security approval and reviewed Atto source import, build/launch with the exact independently pinned compiler and confirm `127.0.0.1:8082` on its OWN process.
 3. Install and pin the same oha binary version and hash, warm each service for 30 seconds, and execute each workload at concurrency 1, 32 and 128 for at least 60 seconds. Run five randomized-order repetitions, alternating which server runs first on the SAME isolated hardware.
 4. `BASE_URL=http://127.0.0.1:8083 LABEL=phoenix ./bench/run.sh` and `BASE_URL=http://127.0.0.1:8082 LABEL=atto ./bench/run.sh`. Records are generated in `bench/results` (git-ignored).
@@ -14,4 +14,4 @@ These workloads test a tiny HTTP actor application, **not Phoenix feature parity
 
 ## Current blocking items
 
-Old private Atto guest is not transferred (P0 incident #22). Phoenix mix.lock absent; dependencies not fetched; neither service compiled. Therefore this repo contains **zero performance evidence**.
+Old private Atto guest is not transferred (P0 incident #22). Phoenix router compilation and eight real HTTP cases were observed in source-only CI; its updated dependency lock now requires another latest-head run. Native Atto source is not transferred, so no performance comparison can yet be made. Therefore this repo contains **zero performance evidence**.
