@@ -25,10 +25,15 @@ fn decode_chunks(input: &[u8]) -> Result<Vec<u8>, String> {
         let size = usize::from_str_radix(hex, 16).map_err(|e| e.to_string())?;
         data = &data[line_end + 2..];
         if size == 0 {
-            if data.starts_with(b"\r\n") || find(data, b"\r\n\r\n").is_some() {
+            if data == b"\r\n" {
                 return Ok(out);
             }
-            return Err("incomplete chunk trailer".into());
+            if let Some(end) = find(data, b"\r\n\r\n") {
+                if end + 4 == data.len() {
+                    return Ok(out);
+                }
+            }
+            return Err("incomplete chunk trailer or trailing response bytes".into());
         }
         if data.len() < size + 2 || &data[size..size + 2] != b"\r\n" {
             return Err("truncated chunk payload".into());
@@ -57,6 +62,17 @@ fn parse(raw: &[u8]) -> Result<Response, String> {
         let (name, value) = line.split_once(':').ok_or("bad response header")?;
         headers.push((name.trim().to_ascii_lowercase(), value.trim().to_string()));
     }
+    // Never silently trust conflicting response framing or MIME headers.
+    // The same oracle runs against both implementations before benchmarking.
+    for header in ["content-length", "transfer-encoding", "content-type"] {
+        if headers.iter().filter(|(name, _)| name == header).count() > 1 {
+            return Err(format!("duplicate response header: {header}"));
+        }
+    }
+    if headers.iter().any(|(k, _)| k == "transfer-encoding")
+        && headers.iter().any(|(k, _)| k == "content-length") {
+        return Err("ambiguous response TE+CL framing".into());
+    }
     let mut body = raw[end + 4..].to_vec();
     if headers.iter().any(|(k, v)| k == "transfer-encoding" && v.eq_ignore_ascii_case("chunked")) {
         body = decode_chunks(&body)?;
@@ -82,7 +98,12 @@ fn request(port: u16, bytes: &[u8]) -> Result<Vec<u8>, String> {
     loop {
         match stream.read(&mut chunk) {
             Ok(0) => break,
-            Ok(count) => response.extend_from_slice(&chunk[..count]),
+            Ok(count) => {
+                if response.len().saturating_add(count) > 1_048_576 {
+                    return Err("HTTP response exceeds 1 MiB oracle budget".into());
+                }
+                response.extend_from_slice(&chunk[..count]);
+            },
             // An HTTP server rejecting an oversized body can write a 413 and
             // then reset because it leaves unread request bytes in the socket.
             // Preserve those bytes; parse() still requires an actual response.
@@ -129,23 +150,18 @@ fn check(
 }
 
 fn check_rejected(port: u16, label: &str, raw: &[u8]) -> Result<(), String> {
-    // A parser may close immediately or send one 4xx; both reject ambiguity.
-    match request(port, raw) {
-        Err(error) if error.contains("Connection reset") || error.contains("connection reset") =>
-            println!("PASS {label} rejected_by_reset"),
-        Err(error) => return Err(format!("{label}: transport failure without rejection proof: {error}")),
-        Ok(bytes) if bytes.is_empty() => println!("PASS {label} rejected_by_close"),
-        Ok(bytes) => {
-            if bytes.windows(b"HTTP/1.".len()).filter(|x| *x == b"HTTP/1.").count() > 1 {
-                return Err(format!("{label}: multiple HTTP responses from ambiguous request"));
-            }
-            let response = parse(&bytes).map_err(|e| format!("{label}: {e}"))?;
-            if !(400..500).contains(&response.status) {
-                return Err(format!("{label}: expected 4xx/close, got {}", response.status));
-            }
-            println!("PASS {label} rejected_status={}", response.status);
-        }
+    // This profile requires an explicit HTTP 400 for framing ambiguity.
+    // A bare reset/close is not evidence that no attacker-controlled request
+    // was dispatched; the old oracle could falsely classify it as PASS.
+    let bytes = request(port, raw).map_err(|e| format!("{label}: no HTTP rejection response: {e}"))?;
+    if bytes.is_empty() {
+        return Err(format!("{label}: connection closed without HTTP 400"));
     }
+    let response = parse(&bytes).map_err(|e| format!("{label}: malformed rejection response: {e}"))?;
+    if response.status != 400 {
+        return Err(format!("{label}: expected exact 400, got {}", response.status));
+    }
+    println!("PASS {label} rejected_status=400");
     Ok(())
 }
 
@@ -187,9 +203,40 @@ fn run(port: u16) -> Result<(), String> {
     Ok(())
 }
 
+fn self_test() -> Result<(), String> {
+    let good = b"HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: 2\r\n\r\nok";
+    let parsed = parse(good)?;
+    if parsed.status != 200 || parsed.body != b"ok" {
+        return Err("valid framed response rejected".into());
+    }
+    let bad: &[&[u8]] = &[
+        b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nContent-Length: 2\r\n\r\nok",
+        b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nTransfer-Encoding: chunked\r\n\r\nok",
+        b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\no",
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n0\r\n\r\nHTTP/1.1 200 OK\r\n",
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n0\r\n",
+        b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Type: application/json\r\n\r\nok",
+    ];
+    for (index, fixture) in bad.iter().enumerate() {
+        if parse(fixture).is_ok() {
+            return Err(format!("bad synthetic response accepted: case {}", index + 1));
+        }
+    }
+    println!("HTTP_WIRE_ORACLE_SELF_TEST_PASS cases=7");
+    Ok(())
+}
+
 fn main() {
     let mut args = env::args().skip(1);
-    let port = args.next().and_then(|x| x.parse::<u16>().ok());
+    let first = args.next();
+    if first.as_deref() == Some("--self-test") && args.next().is_none() {
+        if let Err(err) = self_test() {
+            eprintln!("HTTP_WIRE_ORACLE_SELF_TEST_FAILURE: {err}");
+            std::process::exit(1);
+        }
+        return;
+    }
+    let port = first.and_then(|x| x.parse::<u16>().ok());
     if args.next().is_some() || !matches!(port, Some(8082 | 8083)) {
         eprintln!("usage: http_wire_contracts <8082|8083> (loopback only)");
         std::process::exit(64);
