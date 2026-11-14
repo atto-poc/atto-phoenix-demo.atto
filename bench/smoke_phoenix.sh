@@ -65,4 +65,5 @@ assert_http GET /absent '' '' 404 'not found'
 assert_http POST /echo application/json '{}' 415 'text/plain required'
 assert_http POST /echo text/plainx ping 415 'text/plain required'
 /tmp/atto-phoenix-wire-oracle 8083
+/tmp/atto-phoenix-concurrency 8083
 printf '%s\n' 'PHOENIX_REAL_LOOPBACK_HTTP_PASS basic_cases=8 plus_rust_wire_cases=20'

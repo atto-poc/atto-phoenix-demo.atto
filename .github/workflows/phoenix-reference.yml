@@ -66,6 +66,8 @@ jobs:
           set -euo pipefail
           rustc --version
           rustc --edition=2021 -D warnings -O bench/http_wire_contracts.rs -o /tmp/atto-phoenix-wire-oracle
+          rustc --edition=2021 -D warnings -O bench/http_concurrency.rs -o /tmp/atto-phoenix-concurrency
+          /tmp/atto-phoenix-concurrency --self-test
           /tmp/atto-phoenix-wire-oracle --self-test
           /tmp/atto-phoenix-wire-oracle 0 >/dev/null 2>&1 && exit 1 || test "$?" = 64
       - name: Exercise Phoenix real network, negative framing and size boundaries
