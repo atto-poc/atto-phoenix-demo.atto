@@ -53,6 +53,13 @@ jobs:
           git diff --exit-code -- mix.lock
           MIX_ENV=test mix test --trace
           echo "PHOENIX_ELIXIR_ROUTER_TESTS_COMPLETE; no Atto guest executed"
+      - name: Exercise source-free actor admission reference model
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustc --edition=2021 -D warnings --test bench/actor_admission_model.rs -o /tmp/atto-actor-model
+          /tmp/atto-actor-model --test-threads=4
+          echo 'SOURCE_FREE_ACTOR_MODEL_TESTS_PASS; native_atto=NOT_EXECUTED'
       - name: Compile dependency-free Rust HTTP/1.1 wire oracle
         shell: bash
         run: |
