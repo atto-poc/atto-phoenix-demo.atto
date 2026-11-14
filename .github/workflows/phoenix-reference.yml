@@ -1,0 +1,45 @@
+# Tests the real Elixir Phoenix source, never unapproved private Atto guest/compiler.
+name: Phoenix baseline (Elixir only)
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: phoenix-reference-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify source branch and bash syntax (host only)
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          bash -n bench/run.sh
+          if git ls-files | grep -Ei '\.(py|pyi|ipynb|ores)$'; then
+            echo "Disallowed legacy/Python tool files" >&2
+            exit 1
+          fi
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          elixir-version: '1.19'
+          otp-version: '28'
+      - name: Compile and exercise Elixir Phoenix router
+        working-directory: baseline/phoenix
+        run: |
+          set -euo pipefail
+          mix local.hex --force
+          mix deps.get
+          MIX_ENV=test mix test --trace
+          echo "PHOENIX_ELIXIR_ROUTER_TESTS_COMPLETE; no Atto guest or HTTP network benchmark executed"

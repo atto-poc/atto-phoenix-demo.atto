@@ -5,3 +5,7 @@ config :atto_phoenix, AttoPhoenix.Endpoint,
   adapter: Bandit.PhoenixAdapter,
   server: true,
   secret_key_base: String.duplicate("phoenix-atto-benchmark-only-", 4)
+
+if config_env() == :test do
+  import_config "test.exs"
+end
