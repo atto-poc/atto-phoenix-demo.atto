@@ -1,11 +1,17 @@
-# AttoLang Phoenix-style demo
+# AttoLang Phoenix-style server vs Elixir Phoenix
 
-**Canonical destination — migration bootstrap (2026-11-14).**
+**Canonical AttoLang project (migration in progress).** This repository is the home for a bounded actor-native HTTP demo and a controlled, apples-to-apples performance study against the actual Elixir Phoenix framework.
 
-This private repository is the planned home for the AttoLang actor-backed HTTP demo and a reproducible comparison with **real Elixir Phoenix**. It is **not yet a verified runnable AttoLang server**.
+## Status
 
-The legacy project is [oreslang-phoenix-server.ores](https://github.com/ores-truffle-oreslang/oreslang-phoenix-server.ores). Its main branch is a documentation-only bootstrap; candidate `.atto` application and exact-source safety gates exist on its unmerged development branches.
+- **Atto native executable:** not imported, not compiled, not run.
+- **Legacy sources:** `ores-truffle-oreslang/oreslang-phoenix-server.ores`, including unmerged `.atto` HTTP/security branches.
+- **Cross-org source transfer:** on hold until independent review clears [conformance security issue #22](https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/issues/22).
+- **Phoenix reference:** source-level benchmark candidate under `baseline/phoenix/`; no Elixir compile or HTTP execution has been attested.
+- **Performance:** no collected numbers; never treat a source-only check as server execution.
 
-**Private source transfer is blocked** by the still-open [security incident #22](https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/issues/22) pending independent source-organization approval. Do not copy old private source blobs, Git history or compiler artifacts until that gate is cleared.
+Read [migration status](docs/MIGRATION.md), [contract and parity gates](docs/ACCEPTANCE.md), [benchmark protocol](bench/README.md), and [results ledger](docs/RESULTS.md).
 
-Track the migration and benchmarking work through draft pull requests. No throughput, latency, full-AOT, or Phoenix compatibility claims are established by this README.
+First goal: exact responses for `GET /healthz`, `GET /hello` and `POST /echo`, including 404/405/415/413 cases. After real compiler/guest evidence, compare median/p95/p99 latency, RPS, memory, CPU and sustained load, and then pursue channels, PubSub and LiveView-level semantics.
+
+AttoLang and Phoenix/BEAM are different implementations. This project must **not** advertise drop-in Phoenix or Plug compatibility, full AOT across backends, or zero-GC guarantees without separate executed evidence.

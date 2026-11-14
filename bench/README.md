@@ -1,0 +1,17 @@
+# Reproducible Phoenix / Atto throughput study
+
+Use [oha](https://github.com/hatoo/oha), a Rust HTTP load generator, for **the same HTTP workload** against each independently started server. The helper `run.sh` checks exact GET/POST bodies before running; it does not start either server.
+
+1. Prepare Elixir Phoenix baseline under `baseline/phoenix`. Resolve and **commit an actual `mix.lock`** before treating it as reproducible. Start with `mix run --no-halt`; verify `127.0.0.1:8083` is listening.
+2. After security approval and reviewed Atto source import, build/launch with the exact independently pinned compiler and confirm `127.0.0.1:8082` on its OWN process.
+3. Install and pin the same oha binary version and hash, warm each service for 30 seconds, and execute each workload at concurrency 1, 32 and 128 for at least 60 seconds. Run five randomized-order repetitions, alternating which server runs first on the SAME isolated hardware.
+4. `BASE_URL=http://127.0.0.1:8083 LABEL=phoenix ./bench/run.sh` and `BASE_URL=http://127.0.0.1:8082 LABEL=atto ./bench/run.sh`. Records are generated in `bench/results` (git-ignored).
+5. For comparable resource claims, record CPU affinity, kernel, clocks/governor, memory, release mode, compiler flags, BEAM schedulers, Atto worker count, actor pool, OS socket settings, server logs, machine architecture, raw HTTP result validation and loadgen version.
+
+The initial benchmark uses fresh HTTP/1.1 connections (explicit `Connection: close`) to simplify exactness and isolate each response. This measures transport/accept costs as well as application execution. Add **separate** controlled keep-alive, pipelining and TLS workloads later, never mix those measurements. Use error-rate, timeout, backpressure and percentile distributions; no throughput ranking from synthetic or missing runs.
+
+These workloads test a tiny HTTP actor application, **not Phoenix feature parity**. Future equivalent workloads: router with path params, JSON (safe decode), concurrent channel subscriptions/PubSub, supervised actor crash/restart, WebSocket fanout, LiveView patch bandwidth, long-lived connections, cancellation and graceful drain.
+
+## Current blocking items
+
+Old private Atto guest is not transferred (P0 incident #22). Phoenix mix.lock absent; dependencies not fetched; neither service compiled. Therefore this repo contains **zero performance evidence**.
