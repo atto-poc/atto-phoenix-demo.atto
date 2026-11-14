@@ -19,7 +19,9 @@ trap 'rm -rf "$tmp"' EXIT
 rustc --edition=2021 -D warnings -O "$root/bench/http_wire_contracts.rs" -o "$tmp/wire"
 "$tmp/wire" 8082
 "$tmp/wire" 8083
-out="$(mktemp -d "${OUT_DIR:-$root/bench/results}"/paired-XXXXXX)"
+out_root="${OUT_DIR:-$root/bench/results}"
+mkdir -p -- "$out_root"
+out="$(mktemp -d "$out_root"/paired-XXXXXX)"
 {
   echo "classification=UNREVIEWED_PAIRED_MEASUREMENT"
   echo "atto_source_sha=$a"
