@@ -12,6 +12,10 @@ The initial benchmark uses fresh HTTP/1.1 connections (explicit `Connection: clo
 
 These workloads test a tiny HTTP actor application, **not Phoenix feature parity**. Future equivalent workloads: router with path params, JSON (safe decode), concurrent channel subscriptions/PubSub, supervised actor crash/restart, WebSocket fanout, LiveView patch bandwidth, long-lived connections, cancellation and graceful drain.
 
+## Native wire acceptance harness
+
+`bench/http_wire_contracts.rs` is an independently authored, dependency-free Rust HTTP/1.1 wire oracle. Compile using `rustc --edition=2021 -D warnings -O bench/http_wire_contracts.rs -o http_wire_contracts` and invoke with loopback port `8083` for Phoenix, or `8082` for a separately approved, executed Atto guest. The suite tests 20 behaviors, including exact 16 KiB/16 KiB+1 boundaries, invalid UTF-8, TE/CL ambiguity and conflicting Content-Length. Malformed requests must receive a 4xx or terminal close; they cannot be marked successful simply because a TCP connection existed. This is **semantic conformance**, not throughput benchmarking.
+
 ## Current blocking items
 
 Old private Atto guest is not transferred (P0 incident #22). Phoenix router compilation and eight real HTTP cases were observed in source-only CI; its updated dependency lock now requires another latest-head run. Native Atto source is not transferred, so no performance comparison can yet be made. Therefore this repo contains **zero performance evidence**.

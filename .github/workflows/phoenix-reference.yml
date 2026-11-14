@@ -28,6 +28,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           bash -n bench/run.sh
           bash -n bench/smoke_phoenix.sh
+          test -s bench/http_wire_contracts.rs
           if git ls-files | grep -Ei '\.(py|pyi|ipynb|ores)$'; then
             echo "Disallowed legacy/Python tool files" >&2
             exit 1
@@ -46,6 +47,13 @@ jobs:
           git diff --exit-code -- mix.lock
           MIX_ENV=test mix test --trace
           echo "PHOENIX_ELIXIR_ROUTER_TESTS_COMPLETE; no Atto guest executed"
-      - name: Exercise real Phoenix loopback HTTP listener
+      - name: Compile dependency-free Rust HTTP/1.1 wire oracle
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustc --version
+          rustc --edition=2021 -D warnings -O bench/http_wire_contracts.rs -o /tmp/atto-phoenix-wire-oracle
+          /tmp/atto-phoenix-wire-oracle 0 >/dev/null 2>&1 && exit 1 || test "$?" = 64
+      - name: Exercise Phoenix real network, negative framing and size boundaries
         shell: bash
         run: bash bench/smoke_phoenix.sh
