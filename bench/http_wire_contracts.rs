@@ -78,7 +78,18 @@ fn request(port: u16, bytes: &[u8]) -> Result<Vec<u8>, String> {
     stream.write_all(bytes).map_err(|e| e.to_string())?;
     // Do not half-close: some HTTP servers interpret EOF as cancellation.
     let mut response = Vec::new();
-    stream.read_to_end(&mut response).map_err(|e| e.to_string())?;
+    let mut chunk = [0u8; 8192];
+    loop {
+        match stream.read(&mut chunk) {
+            Ok(0) => break,
+            Ok(count) => response.extend_from_slice(&chunk[..count]),
+            // An HTTP server rejecting an oversized body can write a 413 and
+            // then reset because it leaves unread request bytes in the socket.
+            // Preserve those bytes; parse() still requires an actual response.
+            Err(e) if e.kind() == std::io::ErrorKind::ConnectionReset && !response.is_empty() => break,
+            Err(e) => return Err(e.to_string()),
+        }
+    }
     let _ = stream.shutdown(Shutdown::Both);
     Ok(response)
 }
