@@ -186,7 +186,7 @@ mod tests {
         assert_eq!(m.complete(b,1),Ok(Done::Completed));
         assert_eq!(m.next_notice(),Some("CONTROL"));
         assert_eq!(m.next_notice(),Some("normal"));
-        assert_eq!(m.actor_panic(a.actor),Err(Denied::AllDown));
+        assert_eq!(m.panic_actor(a.actor),Err(Denied::AllDown));
     }
     #[test] fn restart_keeps_prior_epoch_invalid() {
         let mut m=Model::new();
