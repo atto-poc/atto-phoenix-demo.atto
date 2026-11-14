@@ -14,4 +14,8 @@ reject env ATTO_SOURCE_SHA="$zero" PHOENIX_SOURCE_SHA="$zero" bash "$root/bench/
 current="$(git -C "$root" rev-parse HEAD)"
 reject env ATTO_SOURCE_SHA="$zero" PHOENIX_SOURCE_SHA="$current" SECONDS_PER_SAMPLE=1 bash "$root/bench/compare.sh"
 reject env ATTO_SOURCE_SHA="$zero" PHOENIX_SOURCE_SHA="$current" REPETITIONS=1 bash "$root/bench/compare.sh"
-echo 'PAIRED_BENCHMARK_NEGATIVE_GATES_PASS cases=6'
+if bash "$root/bench/run.sh" >"$tmp/out" 2>"$tmp/err"; then
+  echo 'TEST_FAILURE: legacy single-server benchmark enabled' >&2; exit 1
+fi
+grep -q 'BENCHMARK_SINGLE_SERVER_DISABLED' "$tmp/err" || exit 1
+echo 'PAIRED_BENCHMARK_NEGATIVE_GATES_PASS cases=7'

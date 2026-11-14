@@ -11,7 +11,7 @@ a="${ATTO_SOURCE_SHA:-}"; p="${PHOENIX_SOURCE_SHA:-}"
 duration="${SECONDS_PER_SAMPLE:-60}"; reps="${REPETITIONS:-5}"
 [[ "$duration" =~ ^[0-9]+$ ]] && (( duration >= 60 )) || bad "sample under 60 seconds"
 [[ "$reps" =~ ^[0-9]+$ ]] && (( reps >= 5 && reps <= 20 )) || bad "invalid repetition count"
-for binary in oha rustc git sha256sum shuf uname nproc; do
+for binary in oha rustc git sha256sum shuf uname nproc jq; do
   command -v "$binary" >/dev/null || bad "missing $binary"
 done
 tmp="$(mktemp -d)"
@@ -32,6 +32,7 @@ out="$(mktemp -d "$out_root"/paired-XXXXXX)"
   echo "uname=$(uname -a)"
   echo "cpus=$(nproc)"
   echo "oha=$(oha --version)"
+  echo "oha_sha256=$(sha256sum "$(command -v oha)" | cut -d' ' -f1)"
   echo "rustc=$(rustc --version)"
   echo "duration=$duration"
   echo "repetitions=$reps"
@@ -41,6 +42,7 @@ args=(--no-tui --output-format json --disable-keepalive -H 'Connection: close')
 for label in atto phoenix; do
   if [[ "$label" == atto ]]; then port=8082; else port=8083; fi
   oha "${args[@]}" -z 30s -c 32 "http://127.0.0.1:$port/hello" > "$out/warmup-$label.json"
+  bash "$root/bench/validate_oha.sh" "$out/warmup-$label.json"
 done
 for ((round=1; round<=reps; round++)); do
   for concurrency in 1 32 128; do
@@ -50,7 +52,7 @@ for ((round=1; round<=reps; round++)); do
       if [[ "$label" == atto ]]; then port=8082; else port=8083; fi
       dest="$out/$label-c$concurrency-r$round.json"
       oha "${args[@]}" -z "${duration}s" -c "$concurrency" "http://127.0.0.1:$port/hello" > "$dest"
-      [[ -s "$dest" ]] || bad "empty sample $dest"
+      bash "$root/bench/validate_oha.sh" "$dest"
       "$tmp/wire" "$port" > "$out/$label-c$concurrency-r$round-contracts.log"
     done
   done

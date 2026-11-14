@@ -29,6 +29,9 @@ jobs:
           bash -n bench/run.sh
           bash -n bench/smoke_phoenix.sh
           bash -n bench/compare.sh
+          bash -n bench/validate_oha.sh
+          bash -n bench/test_validate_oha.sh
+          bash bench/test_validate_oha.sh
           bash -n bench/test_compare_gates.sh
           bash bench/test_compare_gates.sh
           test -s bench/http_wire_contracts.rs
