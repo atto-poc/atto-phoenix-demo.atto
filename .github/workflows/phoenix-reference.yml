@@ -41,5 +41,12 @@ jobs:
           set -euo pipefail
           mix local.hex --force
           mix deps.get
+          echo MIX_LOCK_BASE64_BEGIN
+          base64 -w0 mix.lock
+          echo
+          echo MIX_LOCK_BASE64_END
           MIX_ENV=test mix test --trace
-          echo "PHOENIX_ELIXIR_ROUTER_TESTS_COMPLETE; no Atto guest or HTTP network benchmark executed"
+          echo "PHOENIX_ELIXIR_ROUTER_TESTS_COMPLETE; no Atto guest executed"
+      - name: Exercise real Phoenix loopback HTTP listener
+        shell: bash
+        run: bash bench/smoke_phoenix.sh
