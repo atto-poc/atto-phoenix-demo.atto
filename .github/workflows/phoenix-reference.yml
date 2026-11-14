@@ -28,6 +28,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           bash -n bench/run.sh
           bash -n bench/smoke_phoenix.sh
+          bash -n bench/compare.sh
+          bash -n bench/test_compare_gates.sh
+          bash bench/test_compare_gates.sh
           test -s bench/http_wire_contracts.rs
           if git ls-files | grep -Ei '\.(py|pyi|ipynb|ores)$'; then
             echo "Disallowed legacy/Python tool files" >&2

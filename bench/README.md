@@ -16,6 +16,16 @@ These workloads test a tiny HTTP actor application, **not Phoenix feature parity
 
 `bench/http_wire_contracts.rs` is an independently authored, dependency-free Rust HTTP/1.1 wire oracle. Compile using `rustc --edition=2021 -D warnings -O bench/http_wire_contracts.rs -o http_wire_contracts` and invoke with loopback port `8083` for Phoenix, or `8082` for a separately approved, executed Atto guest. The suite tests 20 behaviors, including exact 16 KiB/16 KiB+1 boundaries, invalid UTF-8, TE/CL ambiguity and conflicting Content-Length. Malformed requests must receive a 4xx or terminal close; they cannot be marked successful simply because a TCP connection existed. This is **semantic conformance**, not throughput benchmarking.
 
+## Paired benchmark driver
+
+After authorization and **both** executed servers are available, `bench/compare.sh` checks 20 Rust wire contracts against each port **before any load testing**. It requires exact 40-hex `ATTO_SOURCE_SHA` and `PHOENIX_SOURCE_SHA` values, warmups, at least five randomized paired repetitions per concurrency (1, 32, 128), and saves raw oha JSON, toolchain/host provenance and post-sample wire checks. The source SHAs are operator-supplied metadata, **not verified identities of running binaries**; audit executable provenance and error-rate outputs separately. No private source is copied or executed by this script.
+
+```bash
+ATTO_SOURCE_SHA=<reviewed-Atto-commit> PHOENIX_SOURCE_SHA="$(git rev-parse HEAD)" bash bench/compare.sh
+```
+
+GitHub Actions exercises six negative preflight cases without starting either server.
+
 ## Current blocking items
 
 Old private Atto guest is not transferred (P0 incident #22). Phoenix router compilation and eight real HTTP cases were observed in source-only CI; its updated dependency lock now requires another latest-head run. Native Atto source is not transferred, so no performance comparison can yet be made. Therefore this repo contains **zero performance evidence**.
