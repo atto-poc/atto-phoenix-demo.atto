@@ -1,0 +1,74 @@
+use namespace http_smoke;
+
+// Independently authored Atto HTTP routing experiment. It does NOT use the
+// private legacy Phoenix source. Exactly ONE connection is served per run,
+// and no production async HTTP/pipelining/concurrency capability is claimed.
+// The actor owns request routing; the Nio2 socket only transports byte lists.
+// This is a candidate guest, NOT proof of successful native compilation.
+pub fnc prefix_matches(borrow List<int> request, borrow List<int> prefix): bool {
+  if request.size < prefix.size then return false; fi
+  for let i = 0; i < prefix.size; i++ do
+    if request.get(i) != prefix.get(i) then return false; fi
+  done
+  return true;
+}
+
+pub fnc route_reply(borrow List<int> request): List<int> {
+  // Only HTTP/1.1 GET and a complete CRLF-terminated request line are in scope.
+  val List<int> health = [ 71, 69, 84, 32, 47, 104, 101, 97, 108, 116, 104, 32, 72, 84, 84, 80, 47, 49, 46, 49, 13, 10 ];
+  val List<int> ready = [ 71, 69, 84, 32, 47, 106, 115, 111, 110, 32, 72, 84, 84, 80, 47, 49, 46, 49, 13, 10 ];
+  val List<int> method = [ 71, 69, 84, 32 ];
+  if prefix_matches(rt borrow request, rt borrow health) then
+    return [ 72, 84, 84, 80, 47, 49, 46, 49, 32, 50, 48, 48, 32, 79, 75, 13, 10, 67, 111, 110, 116, 101, 110, 116, 45, 84, 121, 112, 101, 58, 32, 116, 101, 120, 116, 47, 112, 108, 97, 105, 110, 13, 10, 67, 111, 110, 116, 101, 110, 116, 45, 76, 101, 110, 103, 116, 104, 58, 32, 50, 13, 10, 67, 111, 110, 110, 101, 99, 116, 105, 111, 110, 58, 32, 99, 108, 111, 115, 101, 13, 10, 13, 10, 111, 107 ];
+  fi
+  if prefix_matches(rt borrow request, rt borrow ready) then
+    return [ 72, 84, 84, 80, 47, 49, 46, 49, 32, 50, 48, 48, 32, 79, 75, 13, 10, 67, 111, 110, 116, 101, 110, 116, 45, 84, 121, 112, 101, 58, 32, 97, 112, 112, 108, 105, 99, 97, 116, 105, 111, 110, 47, 106, 115, 111, 110, 13, 10, 67, 111, 110, 116, 101, 110, 116, 45, 76, 101, 110, 103, 116, 104, 58, 32, 49, 53, 13, 10, 67, 111, 110, 110, 101, 99, 116, 105, 111, 110, 58, 32, 99, 108, 111, 115, 101, 13, 10, 13, 10, 123, 34, 115, 116, 97, 116, 117, 115, 34, 58, 34, 111, 107, 34, 125 ];
+  fi
+  if !prefix_matches(rt borrow request, rt borrow method) then
+    return [ 72, 84, 84, 80, 47, 49, 46, 49, 32, 52, 48, 48, 32, 66, 97, 100, 32, 82, 101, 113, 117, 101, 115, 116, 13, 10, 67, 111, 110, 116, 101, 110, 116, 45, 84, 121, 112, 101, 58, 32, 116, 101, 120, 116, 47, 112, 108, 97, 105, 110, 13, 10, 67, 111, 110, 116, 101, 110, 116, 45, 76, 101, 110, 103, 116, 104, 58, 32, 49, 49, 13, 10, 67, 111, 110, 110, 101, 99, 116, 105, 111, 110, 58, 32, 99, 108, 111, 115, 101, 13, 10, 13, 10, 98, 97, 100, 32, 114, 101, 113, 117, 101, 115, 116 ];
+  fi
+  return [ 72, 84, 84, 80, 47, 49, 46, 49, 32, 52, 48, 52, 32, 78, 111, 116, 32, 70, 111, 117, 110, 100, 13, 10, 67, 111, 110, 116, 101, 110, 116, 45, 84, 121, 112, 101, 58, 32, 116, 101, 120, 116, 47, 112, 108, 97, 105, 110, 13, 10, 67, 111, 110, 116, 101, 110, 116, 45, 76, 101, 110, 103, 116, 104, 58, 32, 57, 13, 10, 67, 111, 110, 110, 101, 99, 116, 105, 111, 110, 58, 32, 99, 108, 111, 115, 101, 13, 10, 13, 10, 110, 111, 116, 32, 102, 111, 117, 110, 100 ];
+}
+
+define actor HttpRouteActor as
+  receive(ActorMail<List<int>> mail): void {
+    val response = route_reply(rt borrow mail.value);
+    self.send(response);
+    self.end();
+    return;
+  }
+end
+
+pub async routine main(): void {
+  val listener = await network.listen_async("127.0.0.1", 18787);
+  val socket = await listener.accept_async();
+  let mut List<int> request = [];
+  let bool complete = false;
+  // Maximum 16 reads of 128 bytes = 2048-byte header budget. No body, keep
+  // alive, HTTP pipelining, chunked encoding or multi-connection admission.
+  for let attempt = 0; attempt < 16; attempt++ do
+    if !complete then
+      val fragment = await socket.read_bytes_async(128);
+      if fragment.size == 0 then break; fi
+      for let j = 0; j < fragment.size; j++ do
+        request.add(fragment.get(j));
+      done
+      for let j = 1; j < request.size; j++ do
+        if request.get(j - 1) == 13 && request.get(j) == 10 then
+          complete = true;
+          break;
+        fi
+      done
+    fi
+  done
+  if !complete then request = []; fi
+  val router = spawn HttpRouteActor();
+  await router.get_ready();
+  router.send(request);
+  val output = (await router.outputs.next()).value.unwrap();
+  await socket.write_bytes_async(output.value);
+  await socket.close_async();
+  await listener.close_async();
+  await router.get_done();
+  return;
+}
