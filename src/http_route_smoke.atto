@@ -47,21 +47,21 @@ pub async routine main(): void {
   // Maximum 16 reads of 128 bytes = 2048-byte header budget. No body, keep
   // alive, HTTP pipelining, chunked encoding or multi-connection admission.
   for let attempt = 0; attempt < 16; attempt++ do
-    if !complete then
+    do if !complete then
       val fragment = await socket.read_bytes_async(128);
-      if fragment.size == 0 then break; fi
+      do if fragment.size == 0 then break; fi
       for let j = 0; j < fragment.size; j++ do
         request.add(fragment.get(j));
       done
       for let j = 1; j < request.size; j++ do
-        if request.get(j - 1) == 13 && request.get(j) == 10 then
+        do if request.get(j - 1) == 13 && request.get(j) == 10 then
           complete = true;
           break;
         fi
       done
     fi
   done
-  if !complete then request = []; fi
+  do if !complete then request = []; fi
   val router = spawn HttpRouteActor();
   await router.get_ready();
   router.send(request);
