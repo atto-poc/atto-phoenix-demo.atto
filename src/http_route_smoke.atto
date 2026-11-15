@@ -6,9 +6,9 @@ use namespace http_smoke;
 // The actor owns request routing; the Nio2 socket only transports byte lists.
 // This is a candidate guest, NOT proof of successful native compilation.
 pub fnc prefix_matches(borrow List<int> request, borrow List<int> prefix): bool {
-  if request.size < prefix.size then return false; fi
+  do if request.size < prefix.size then return false; fi
   for let i = 0; i < prefix.size; i++ do
-    if request.get(i) != prefix.get(i) then return false; fi
+    do if request.get(i) != prefix.get(i) then return false; fi
   done
   return true;
 }
