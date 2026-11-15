@@ -35,8 +35,11 @@ fn decode_chunks(input: &[u8]) -> Result<Vec<u8>, String> {
             }
             return Err("incomplete chunk trailer or trailing response bytes".into());
         }
-        if data.len() < size + 2 || &data[size..size + 2] != b"\r\n" {
+        if size > data.len().saturating_sub(2) || &data[size..size + 2] != b"\r\n" {
             return Err("truncated chunk payload".into());
+        }
+        if size > 1_048_576usize.saturating_sub(out.len()) {
+            return Err("decoded chunk body exceeds 1 MiB".into());
         }
         out.extend_from_slice(&data[..size]);
         data = &data[size + 2..];
@@ -74,13 +77,22 @@ fn parse(raw: &[u8]) -> Result<Response, String> {
         return Err("ambiguous response TE+CL framing".into());
     }
     let mut body = raw[end + 4..].to_vec();
-    if headers.iter().any(|(k, v)| k == "transfer-encoding" && v.eq_ignore_ascii_case("chunked")) {
+    if let Some((_, encoding)) = headers.iter().find(|(k, _)| k == "transfer-encoding") {
+        // This benchmark contract supports only decoded HTTP/1.1 chunked
+        // framing. Unknown codings are not safe to compare as raw body bytes.
+        if !encoding.eq_ignore_ascii_case("chunked") {
+            return Err("unsupported response Transfer-Encoding".into());
+        }
         body = decode_chunks(&body)?;
     } else if let Some((_, value)) = headers.iter().find(|(k, _)| k == "content-length") {
         let n = value.parse::<usize>().map_err(|e| e.to_string())?;
         if n != body.len() {
             return Err(format!("response body length {} != Content-Length {}", body.len(), n));
         }
+    } else {
+        // A connection-close delimited response is valid HTTP, but outside
+        // this reproducible benchmark profile: require explicit framing.
+        return Err("response missing explicit body framing".into());
     }
     Ok(Response { status, headers, body })
 }
@@ -216,13 +228,15 @@ fn self_test() -> Result<(), String> {
         b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n0\r\n\r\nHTTP/1.1 200 OK\r\n",
         b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nok\r\n0\r\n",
         b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Type: application/json\r\n\r\nok",
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip\r\n\r\nok",
+        b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\nok",
     ];
     for (index, fixture) in bad.iter().enumerate() {
         if parse(fixture).is_ok() {
             return Err(format!("bad synthetic response accepted: case {}", index + 1));
         }
     }
-    println!("HTTP_WIRE_ORACLE_SELF_TEST_PASS cases=7");
+    println!("HTTP_WIRE_ORACLE_SELF_TEST_PASS cases=9");
     Ok(())
 }
 
