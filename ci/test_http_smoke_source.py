@@ -11,6 +11,13 @@ assert "receive(ActorMail<List<int>> mail)" in source
 assert "self.send(response);" in source
 assert "network.listen_async(\"127.0.0.1\", 18787)" in source
 assert "spawn HttpRouteActor()" in source
+# Imperative early returns must use `do if`; unprefixed `if` is value-producing.
+for condition in [
+    "prefix_matches(borrow! request, borrow! health)",
+    "prefix_matches(borrow! request, borrow! ready)",
+    "!prefix_matches(borrow! request, borrow! method)",
+]:
+    assert f"do if {condition} then" in source, f"imperative do if missing: {condition}"
 assert "if !complete then request = []; fi" in source, "incomplete lines must fail closed"
 assert "for let attempt = 0; attempt < 16;" in source
 assert "socket.read_bytes_async(128)" in source
