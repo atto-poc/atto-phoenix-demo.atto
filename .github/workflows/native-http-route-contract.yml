@@ -1,0 +1,31 @@
+name: native-http-route-source-contract
+on:
+  pull_request:
+    paths:
+      - 'src/http_route_smoke.atto'
+      - 'ci/test_http_smoke_source.py'
+      - '.github/workflows/native-http-route-contract.yml'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  static-http-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify source commit
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - name: Execute source-contract regression
+        run: python3 ci/test_http_smoke_source.py
+      - name: Explicit test scope
+        run: |
+          echo 'ROUTE_BYTES=SOURCE_CONTRACT_ONLY'
+          echo 'ATTO_COMPILER=NOT_EXECUTED'
+          echo 'ACTOR_HTTP_TCP=NOT_EXECUTED'
