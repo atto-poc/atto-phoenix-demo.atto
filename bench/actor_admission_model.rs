@@ -225,4 +225,53 @@ mod tests {
         assert_eq!(m.control.front(),Some(&Control::Panic{actor:0,epoch:1,dropped:2}));
         assert_eq!(m.active(),ACTORS-1);
     }
+
+    // Exercise every ordering of terminal operations on one admitted turn.
+    // These are serialized model transitions, not a claim of backend execution.
+    #[test]
+    fn terminal_orderings_release_exactly_once_and_preserve_other_turn() {
+        for first in 0..4 {
+            for second in 0..4 {
+                for third in 0..4 {
+                    for fourth in 0..4 {
+                        let order = [first, second, third, fourth];
+                        let mut distinct = order;
+                        distinct.sort_unstable();
+                        if distinct != [0, 1, 2, 3] { continue; }
+                        let mut m = Model::new();
+                        let target = m.admit(0, 1).unwrap();
+                        let other = m.admit(DEADLINE_MS + 1, 1).unwrap();
+                        assert_ne!(target.actor, other.actor);
+                        for (index, op) in order.into_iter().enumerate() {
+                            let live = index == 0;
+                            match op {
+                                0 => assert_eq!(m.complete(target, DEADLINE_MS),
+                                    if live { Ok(Done::Completed) } else { Err(Denied::Stale) }),
+                                1 => assert_eq!(m.cancel(target),
+                                    if live { Ok(()) } else { Err(Denied::Stale) }),
+                                2 => assert_eq!(m.expire(DEADLINE_MS + 1), usize::from(live)),
+                                3 => {
+                                    m.panic_actor(target.actor).unwrap();
+                                    assert_eq!(m.control.pop_front(), Some(Control::Panic {
+                                        actor: target.actor, epoch: target.epoch,
+                                        dropped: usize::from(live),
+                                    }));
+                                }
+                                _ => unreachable!(),
+                            }
+                            assert_eq!(m.active(), 1);
+                            assert_eq!(m.actors[target.actor].admitted, 0);
+                            assert_eq!(m.actors[other.actor].admitted, 1);
+                            m.invariants();
+                        }
+                        assert_eq!(m.complete(other, DEADLINE_MS + 1), Ok(Done::Completed));
+                        m.restart(target.actor).unwrap();
+                        assert_eq!(m.cancel(target), Err(Denied::Stale));
+                        assert_eq!(m.active(), 0);
+                        m.invariants();
+                    }
+                }
+            }
+        }
+    }
 }
