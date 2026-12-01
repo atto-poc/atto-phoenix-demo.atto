@@ -15,3 +15,36 @@ Read [migration status](docs/MIGRATION.md), [contract and parity gates](docs/ACC
 First goal: exact responses for `GET /healthz`, `GET /hello` and `POST /echo`, including 404/405/415/413 cases. After real compiler/guest evidence, compare median/p95/p99 latency, RPS, memory, CPU and sustained load, and then pursue channels, PubSub and LiveView-level semantics.
 
 AttoLang and Phoenix/BEAM are different implementations. This project must **not** advertise drop-in Phoenix or Plug compatibility, full AOT across backends, or zero-GC guarantees without separate executed evidence.
+
+<!-- atto-poc-roadmap-v1 -->
+## Implementation roadmap
+
+Proposed work, not verified functionality. Preserve existing evidence and holds.
+
+**First executable demo:** After migration hold clears, execute documented health, hello, echo and negative HTTP cases against Phoenix baseline.
+
+### Architecture
+- HTTP router
+- request actors
+- PubSub
+- channels
+- benchmark harness
+
+Use typed operations, explicit state ownership, bounded queues and replaceable I/O adapters.
+
+### Milestones
+1. Define state, operations, errors, package entry point and deterministic reference fixture.
+2. Implement the components above and compare the demo against the reference.
+3. Add applicable concurrency, cancellation, backpressure, resource bounds and negative tests.
+4. Add applicable persistence and networking; exercise interruption, duplication and recovery.
+5. Check domain invariants through property tests and bounded model checking or SMT where appropriate; record assumptions and counterexamples.
+6. Qualify real guest execution and benchmark throughput, p50/p95/p99 latency, peak memory and allocations on pinned workloads.
+
+### Acceptance
+- No migration or performance claim before real guest evidence and existing review gates.
+- Distinguish planned, implemented, executed, host-only, unsupported and NOT_EXECUTED; zero-step CI is not evidence.
+- Test applicable Java, Rust, LLVM, Forge, Cranelift, .NET, WASM and JS independently. AOT/zero guest GC are targets where supported; pin source/compiler SHAs and runner receipts.
+- Keep reproducible fixtures and report compiler/runtime/library gaps upstream.
+
+Layout: `src/` domain/adapters, `tests/` fixtures, `formal/` models, `bench/` workloads, `docs/` evidence. See [spec](https://github.com/atto-lang/atto-spec) and [POC conformance](https://github.com/atto-poc/atto-poc-conformance).
+<!-- /atto-poc-roadmap-v1 -->
