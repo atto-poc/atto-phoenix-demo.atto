@@ -48,3 +48,26 @@ Use typed operations, explicit state ownership, bounded queues and replaceable I
 
 Layout: `src/` domain/adapters, `tests/` fixtures, `formal/` models, `bench/` workloads, `docs/` evidence. See [spec](https://github.com/atto-lang/atto-spec) and [POC conformance](https://github.com/atto-poc/atto-poc-conformance).
 <!-- /atto-poc-roadmap-v1 -->
+
+<!-- atto-poc-implementation-v2 -->
+## Detailed implementation design (proposed)
+
+**Components:** HTTP connection actors, router, bounded request/response adapter, PubSub and channel actors. Use explicit state owners and bounded typed messages.
+
+### Algorithm and implementation order
+Honor existing migration hold and benchmark contracts; stage only design until cleared. After clearance qualify real guest health/hello/echo parity, then bounded PubSub fanout and channel state. Use existing Phoenix reference workload unchanged.
+
+### Executable acceptance workload
+Exact status/body/header tests for documented routes including 404/405/415/413; load test only after actual guest execution and parity. Add channel reconnect fixtures later.
+
+### Formal obligations
+Request isolation, bounded body/mailbox, no cross-session state access; compare exact responses before benchmarking. Document assumptions, model bounds and counterexamples; model evidence does not certify guest execution.
+
+### Benchmark
+Compare pinned Phoenix and Atto configurations under identical load; report p50/p95/p99, RPS, CPU, RSS and allocation behavior. Pin workload, compiler/source SHAs, environment and actual runner; record raw measurements.
+
+### Delivery gates
+- Deterministic Atto fixture with independent oracle and negative tests.
+- Real guest integration and bounded-resource/failure tests, when authorized.
+- Formal checks and applicable backend parity; AOT/zero-guest-GC require measured evidence. Host-only and zero-step CI are not guest evidence.
+<!-- /atto-poc-implementation-v2 -->
