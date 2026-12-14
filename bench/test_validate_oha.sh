@@ -28,6 +28,14 @@ mutate '.statusCodeDistribution = {"500":1}' bad_status
 mutate '.errorDistribution = {"connection-reset":2}' transport_error
 mutate '.summary.requestsPerSec = 0' zero_rps
 mutate '.summary.total = 0' zero_total
+mutate '.statusCodeDistribution["200"] = 0.5' fractional_count
+mutate '.statusCodeDistribution["200"] = 9007199254740992' unsafe_count
+for field in total requestsPerSec; do
+  sed "s/\"$field\":[0-9.]*/\"$field\":1e999/" "$valid" > "$tmp/infinite-$field.json"
+  reject "$tmp/infinite-$field.json"
+done
+sed 's/"p99":0.003/"p99":1e999/' "$valid" > "$tmp/infinite-p99.json"
+reject "$tmp/infinite-p99.json"
 mutate '.latencyPercentiles.p95 = 0.0001' unordered_p95
 mutate '.latencyPercentiles.p99 = -1' negative_p99
 mutate 'del(.statusCodeDistribution)' missing_status
@@ -38,4 +46,4 @@ reject "$tmp/two.json"
 printf '{"summary":' > "$tmp/malformed.json"; reject "$tmp/malformed.json"
 : > "$tmp/empty.json"; reject "$tmp/empty.json"
 ln -s "$valid" "$tmp/symlink.json"; reject "$tmp/symlink.json"
-echo 'OHA_SAMPLE_NEGATIVE_GATES_PASS scenarios=15 valid=1'
+echo 'OHA_SAMPLE_NEGATIVE_GATES_PASS scenarios=20 valid=1'
