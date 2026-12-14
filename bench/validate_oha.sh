@@ -9,21 +9,21 @@ if ! jq -es '
   length == 1 and
   (.[0] as $r |
     ($r | type == "object") and
-    ($r.summary.successRate | type == "number") and
+    ($r.summary.successRate | type == "number" and isfinite) and
     ($r.summary.successRate == 1) and
-    ($r.summary.total | type == "number") and
+    ($r.summary.total | type == "number" and isfinite) and
     ($r.summary.total > 0) and
-    ($r.summary.requestsPerSec | type == "number") and
+    ($r.summary.requestsPerSec | type == "number" and isfinite) and
     ($r.summary.requestsPerSec > 0) and
     ($r.statusCodeDistribution | type == "object") and
     (($r.statusCodeDistribution | keys) == ["200"]) and
-    ($r.statusCodeDistribution["200"] | type == "number") and
+    ($r.statusCodeDistribution["200"] | type == "number" and isfinite and . == floor and . <= 9007199254740991) and
     ($r.statusCodeDistribution["200"] > 0) and
     ($r.errorDistribution | type == "object") and
     ($r.errorDistribution | length == 0) and
-    ($r.latencyPercentiles.p50 | type == "number") and
-    ($r.latencyPercentiles.p95 | type == "number") and
-    ($r.latencyPercentiles.p99 | type == "number") and
+    ($r.latencyPercentiles.p50 | type == "number" and isfinite) and
+    ($r.latencyPercentiles.p95 | type == "number" and isfinite) and
+    ($r.latencyPercentiles.p99 | type == "number" and isfinite) and
     ($r.latencyPercentiles.p50 >= 0) and
     ($r.latencyPercentiles.p50 <= $r.latencyPercentiles.p95) and
     ($r.latencyPercentiles.p95 <= $r.latencyPercentiles.p99)
